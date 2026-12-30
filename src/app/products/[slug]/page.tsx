@@ -138,14 +138,14 @@ export default async function ProductPage({ params }: ProductPageProps) {
         }}
       />
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
-        <div className="grid items-start gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(380px,0.95fr)] lg:gap-10">
+        <div className="grid min-w-0 grid-cols-1 items-start gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(380px,0.95fr)] lg:gap-10">
           <ProductMediaGallery
             images={product.imageUrls ?? [product.imageUrl]}
             videoUrl={product.videoUrl}
             productName={product.name}
           />
 
-          <div className="flex flex-col">
+          <div className="flex min-w-0 flex-col">
             <div className="rounded-[24px] border border-zinc-200 bg-white p-5 shadow-sm sm:p-6 lg:p-7">
               {category?.name ? (
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-hm-orange">

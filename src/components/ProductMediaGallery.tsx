@@ -63,8 +63,8 @@ export function ProductMediaGallery({
   const embedUrl = useMemo(() => getYouTubeEmbedUrl(videoUrl), [videoUrl]);
 
   return (
-    <div className="rounded-2xl bg-white p-4 shadow-sm">
-      <div className="product-image relative aspect-square w-full overflow-hidden rounded-xl bg-zinc-50">
+    <div className="min-w-0 w-full max-w-full rounded-2xl bg-white p-4 shadow-sm">
+      <div className="product-image relative aspect-square min-w-0 w-full max-w-full overflow-hidden rounded-xl bg-zinc-50">
         <SafeProductImage
           key={activeImage || "empty"}
           src={activeImage}
@@ -76,7 +76,7 @@ export function ProductMediaGallery({
         />
       </div>
       {safeImages.length > 0 ? (
-        <div className="mt-4 flex gap-3 overflow-x-auto px-0.5 py-0.5 pb-2">
+        <div className="mt-4 flex min-w-0 w-full max-w-full gap-3 overflow-x-auto px-0.5 py-0.5 pb-2">
           {safeImages.map((image, index) => (
             <button
               key={image}
