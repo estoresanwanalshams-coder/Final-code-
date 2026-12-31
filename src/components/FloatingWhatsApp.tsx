@@ -9,7 +9,11 @@ const hideOnCategoryPages =
   pathname === "/categories" ||
   pathname.startsWith("/categories/");
 
-if (hideOnCategoryPages) {
+if (
+    hideOnCategoryPages ||
+    pathname === "/checkout" ||
+    pathname.startsWith("/inquiry/")
+  ) {
   return null;
 }
   const hideOnMobile =

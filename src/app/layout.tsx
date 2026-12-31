@@ -72,7 +72,9 @@ export default function RootLayout({
   return (
     <html lang="en" className="h-full antialiased">
       <body className={`${poppins.className} flex min-h-full flex-col`}>
-        <Script
+        {process.env.NODE_ENV === "production" && (
+          <>
+            <Script
           src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
           strategy="afterInteractive"
         />
@@ -98,6 +100,8 @@ export default function RootLayout({
     fbq('track', 'PageView');
   `}
         </Script>
+          </>
+        )}
         <ScrollToTopOnNavigate />
         <SiteChrome>{children}</SiteChrome>
         <Analytics />

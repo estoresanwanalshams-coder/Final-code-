@@ -163,9 +163,10 @@ export async function POST(request: Request) {
       data as unknown as StoredOrder;
 
     if (!canSendEmail()) {
-      return NextResponse.json({
-        ok: true,
-      });
+      return NextResponse.json(
+        { error: "Email service is not configured." },
+        { status: 503 },
+      );
     }
 
     const configuredSiteUrl =
@@ -210,12 +211,24 @@ export async function POST(request: Request) {
       `HM Shop Online\n` +
       `hmshoponline.com`;
 
-    await sendMail({
-      to: order.email,
-      subject:
-        `${customerStatus.label} - ${order.order_number} | HM Shop Online`,
-      text: customerText,
-    });
+    let customerSent = false;
+    let customerFailed = false;
+    let ownerSent = false;
+
+    if (order.email?.trim()) {
+      try {
+        await sendMail({
+          to: order.email,
+          subject:
+            `${customerStatus.label} - ${order.order_number} | HM Shop Online`,
+          text: customerText,
+        });
+        customerSent = true;
+      } catch (customerEmailError) {
+        customerFailed = true;
+        console.error("Customer email notification failed:", customerEmailError);
+      }
+    }
 
     const owner =
       getOwnerEmail();
@@ -232,11 +245,20 @@ export async function POST(request: Request) {
           `Customer Email: ${order.email}\n` +
           `New Status: ${customerStatus.label}`,
       });
+      ownerSent = true;
     }
 
-    return NextResponse.json({
-      ok: true,
-    });
+    const ok = !customerFailed && (customerSent || ownerSent);
+
+    return NextResponse.json(
+      {
+        ok,
+        customerSent,
+        customerSkipped: !order.email?.trim(),
+        ownerSent,
+      },
+      { status: ok ? 200 : 502 },
+    );
   } catch (error) {
     const detail =
       error instanceof Error

@@ -77,7 +77,7 @@ export async function createSupabaseOrder(order: OrderPayload) {
     order_number: order.orderNumber,
     full_name: order.fullName,
     email: order.email.trim().toLowerCase(),
-    phone: order.phone,
+    phone: order.phone.trim(),
     address_line_1: order.addressLine1,
     address_line_2: order.addressLine2,
     city: order.city,
@@ -137,6 +137,10 @@ export async function fetchSupabaseOrderByNumber(
 }
 export async function fetchSupabaseOrdersByEmail(email: string) {
   const normalizedEmail = email.trim().toLowerCase();
+
+  if (!normalizedEmail) {
+    return [];
+  }
   const { data, error } = await supabase
     .from("orders")
     .select("*")
@@ -155,6 +159,10 @@ export async function fetchSupabaseOrdersByLookup(
   orderNumber: string,
 ) {
   const normalizedEmail = email.trim().toLowerCase();
+
+  if (!normalizedEmail) {
+    return [];
+  }
   const normalizedOrderNumber = orderNumber.trim();
   const { data, error } = await supabase
     .from("orders")

@@ -66,9 +66,16 @@ export async function POST(request: Request) {
     const area = payload.area?.trim() ?? "";
     const building = payload.building?.trim() ?? "";
 
-    if (!fullName || !email || !phone || !emirate || !area || !building) {
+    if (!fullName || !phone || !emirate || !area || !building) {
       return NextResponse.json(
         { error: "Please complete all required delivery details." },
+        { status: 400 },
+      );
+    }
+
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return NextResponse.json(
+        { error: "Please enter a valid email address or leave it blank." },
         { status: 400 },
       );
     }

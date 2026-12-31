@@ -7,7 +7,6 @@ import { isAdminEmail } from "@/lib/auth-role";
 import {
   getApplicableShippingCharge,
   isProductAvailableForPurchase,
-  removeProductFromCart,
   resolveCheckoutItems,
   saveCartItems,
   type CartItem,
@@ -144,6 +143,14 @@ export function CheckoutForm({
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (
+      email.trim() &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+    ) {
+      setMessage("Please enter a valid email address or leave it blank.");
+      return;
+    }
     if (!isValidPhoneNumber(phone)) {
       setMessage("Please enter a valid phone number (7 to 15 digits).");
       return;
@@ -207,7 +214,14 @@ export function CheckoutForm({
 
       if (refreshedGrandTotal !== grandTotal) {
         setItems(refreshedItems);
-        saveCartItems(refreshedItems);
+        window.dispatchEvent(
+          new CustomEvent("checkout:items-refreshed", {
+            detail: { items: refreshedItems, buyNow },
+          }),
+        );
+        if (!buyNow) {
+          saveCartItems(refreshedItems);
+        }
 
         setMessage(
           "A product price or shipping charge has changed. We updated your order with the latest total. Please review it and place your order again.",
@@ -306,12 +320,11 @@ export function CheckoutForm({
         body: JSON.stringify({
           orderNumber,
           email: normalizedEmail,
+          phone: phone.trim(),
         }),
       }).catch(() => null);
 
-      if (buyNow && fallbackProduct) {
-        removeProductFromCart(fallbackProduct.slug);
-      } else {
+      if (!buyNow) {
         saveCartItems([]);
       }
 
@@ -381,7 +394,7 @@ export function CheckoutForm({
     <>
       <form
         onSubmit={handleSubmit}
-        className="checkout-form checkout-form-panel grid gap-x-5 gap-y-5 p-5 sm:p-8 lg:p-10 md:grid-cols-2"
+        className="checkout-form checkout-form-panel grid min-w-0 gap-x-4 gap-y-3 p-4 sm:p-6 lg:p-8 md:grid-cols-2"
       >
         <div className="border-b border-zinc-100 pb-3 md:col-span-2">
           <p className="text-base font-bold text-zinc-950">
@@ -422,15 +435,14 @@ export function CheckoutForm({
         </label>
 
         <label className="form-field">
-          Email*
+          Email (Optional)
           <input
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             type="email"
             autoComplete="email"
-            placeholder="Enter your email address"
+            placeholder="Email for order updates"
             readOnly={isAuthenticated}
-            required
           />
         </label>
         <div className="md:col-span-2 mt-1">
@@ -467,123 +479,46 @@ export function CheckoutForm({
           />
         </label>
 
-        <label className="form-field">
-          Building / Villa*
-          <input
+        <label className="form-field md:col-span-2">
+          Complete Delivery Address*
+          <textarea
             value={building}
             onChange={(event) => setBuilding(event.target.value)}
-            placeholder="Building or villa name / number"
+            placeholder="Building / villa, flat number, street and nearest landmark"
+            autoComplete="street-address"
+            rows={3}
             required
           />
         </label>
-
-        <label className="form-field">
-          Flat / Office / Unit
-          <input
-            value={unit}
-            onChange={(event) => setUnit(event.target.value)}
-            placeholder="Flat, office or unit number"
-          />
-        </label>
-
-        <label className="form-field">
-          Street
-          <input
-            value={street}
-            onChange={(event) => setStreet(event.target.value)}
-            placeholder="Street name or number"
-          />
-        </label>
-
-        <label className="form-field">
-          Nearest Landmark
-          <input
-            value={landmark}
-            onChange={(event) => setLandmark(event.target.value)}
-            placeholder="e.g. Near metro, mall, mosque"
-          />
-        </label>
-        <div className="overflow-hidden rounded-2xl border border-orange-200 bg-orange-50/60 md:col-span-2">
-          <div className="flex items-start gap-3 p-4 sm:p-5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-100 text-hm-orange">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                className="h-5 w-5"
-                aria-hidden="true"
-              >
-                <path
-                  d="m6 12 4 4 8-8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+        <div className="rounded-xl border border-orange-200 bg-orange-50/60 p-3 md:col-span-2">
+          <div className="flex items-center gap-3">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-100 font-bold text-hm-orange">
+              &#10003;
             </div>
-
-            <div className="min-w-0 flex-1">
-              <p className="font-bold text-zinc-950">Cash on Delivery</p>
-              <p className="mt-1 text-sm leading-5 text-zinc-600">
-                Pay when your order arrives at your delivery address.
-              </p>
-
-              <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-                <p className="text-zinc-600">
-                  Delivery:{" "}
-                  <span className="font-semibold text-zinc-900">
-                    {shippingMethod}
-                  </span>
-                </p>
-
-                <p className="text-zinc-600">
-                  Shipping:{" "}
-                  <span className="font-semibold text-zinc-900">
-                    {shippingCharge === 0 ? "Free" : `AED ${shippingCharge}`}
-                  </span>
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <label className="form-field md:col-span-2">
-          Additional Notes (Optional)
-          <textarea
-            value={additionalNotes}
-            onChange={(event) => setAdditionalNotes(event.target.value)}
-            placeholder="Add any delivery instructions"
-            rows={3}
-          />
-        </label>
-        <div className="mb-4 w-full rounded-xl border border-zinc-200 bg-zinc-50 p-4 md:col-span-2">
-          <div className="flex items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-hm-orange">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                className="h-5 w-5"
-                aria-hidden="true"
-              >
-                <path d="M12 3 4.5 6v5.5c0 4.6 3.1 7.8 7.5 9.5 4.4-1.7 7.5-4.9 7.5-9.5V6L12 3Z" />
-                <path d="m9 12 2 2 4-4" />
-              </svg>
-            </div>
-
             <div className="min-w-0">
-              <p className="text-sm font-bold text-zinc-950">
-                Ready to place your order?
-              </p>
-
-              <p className="mt-1 text-xs leading-5 text-zinc-600">
-                Please review your contact and delivery details before placing
-                the order.
+              <p className="font-bold text-zinc-950">Cash on Delivery</p>
+              <p className="text-xs text-zinc-600">
+                Pay when you receive your order.
               </p>
             </div>
           </div>
         </div>
+
+        <div className="space-y-2 rounded-xl border border-zinc-200 p-3 text-sm md:col-span-2">
+          <div className="flex justify-between text-zinc-600">
+            <span>Subtotal</span>
+            <span>AED {total.toFixed(2)}</span>
+          </div>
+          <div className="flex justify-between text-zinc-600">
+            <span>Delivery</span>
+            <span>{shippingCharge === 0 ? "Free" : `AED ${shippingCharge.toFixed(2)}`}</span>
+          </div>
+          <div className="flex items-center justify-between border-t border-zinc-200 pt-2 font-bold text-zinc-950">
+            <span>Total to pay</span>
+            <span className="text-xl">AED {grandTotal.toFixed(2)}</span>
+          </div>
+        </div>
+
         <button
           type="submit"
           disabled={isSubmitting}
@@ -591,7 +526,7 @@ export function CheckoutForm({
         >
           {isSubmitting
             ? "Placing Order..."
-            : `Place Order | AED ${grandTotal}`}
+            : `Place Order | AED ${grandTotal.toFixed(2)}`}
         </button>
         <p className="mt-3 text-center text-xs leading-5 text-zinc-500 md:col-span-2">
           By placing your order, you confirm that your contact and delivery

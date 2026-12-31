@@ -103,6 +103,7 @@ export function AdminCustomerEditor({ customerId }: { customerId: string }) {
       const customerOrders = allOrders
         .filter(
           (order) =>
+            normalizeEmail(order.email) !== "" &&
             normalizeEmail(order.email) ===
             normalizeEmail(matchedCustomer.email),
         )

@@ -42,11 +42,32 @@ export function InquiryOrderSummary({
 
     const timer = window.setTimeout(loadCart, 0);
 
+    function updateCheckoutItems(event: Event) {
+      const detail = (
+        event as CustomEvent<{
+          items: CartItem[];
+          buyNow: boolean;
+        }>
+      ).detail;
+
+      if (detail && detail.buyNow === buyNow) {
+        setCartItems(detail.items);
+      }
+    }
+
+    window.addEventListener(
+      "checkout:items-refreshed",
+      updateCheckoutItems,
+    );
     window.addEventListener("cart:updated", loadCart);
     window.addEventListener("storage", loadCart);
 
     return () => {
       window.clearTimeout(timer);
+      window.removeEventListener(
+        "checkout:items-refreshed",
+        updateCheckoutItems,
+      );
       window.removeEventListener("cart:updated", loadCart);
       window.removeEventListener("storage", loadCart);
     };
@@ -107,8 +128,17 @@ export function InquiryOrderSummary({
 
   return (
     <div className="checkout-order-summary">
-      <p className="text-sm font-bold text-zinc-900">Your items</p>
-      <ul className="mt-4 space-y-3">
+      <details className="group">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-zinc-900">
+          <span>Order summary ({items.reduce((count, item) => count + item.quantity, 0)})</span>
+          <span className="flex shrink-0 items-center gap-2">
+            AED {total}
+            <span className="transition-transform group-open:rotate-180" aria-hidden="true">
+              &#9662;
+            </span>
+          </span>
+        </summary>
+        <ul className="mt-3 space-y-2">
         {items.map((item) => (
           <li
             key={item.product.slug}
@@ -134,7 +164,8 @@ export function InquiryOrderSummary({
           </li>
         ))}
       </ul>
-      <div className="mt-5 space-y-2 border-t border-zinc-200 pt-4 text-sm text-zinc-700">
+      </details>
+      <div className="mt-3 space-y-1 border-t border-zinc-200 pt-3 text-sm text-zinc-700">
         <div className="flex justify-between">
           <span>Subtotal</span>
           <span>AED {subtotal}</span>
@@ -144,7 +175,7 @@ export function InquiryOrderSummary({
           <span>{shippingCharge === 0 ? "Free" : `AED ${shippingCharge}`}</span>
         </div>
       </div>
-      <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-4 text-zinc-950">
+      <div className="mt-3 flex items-center justify-between border-t border-zinc-100 pt-3 text-zinc-950">
         <span className="font-bold">Total</span>
         <span className="text-2xl font-extrabold tracking-tight">
           AED {total}

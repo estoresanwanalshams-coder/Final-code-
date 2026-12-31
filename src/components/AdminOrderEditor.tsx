@@ -592,8 +592,15 @@ export function AdminOrderEditor({
     }
 
     if (
+      form.email.trim() &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())
+    ) {
+      setMessage("Please enter a valid email address or leave it blank.");
+      return;
+    }
+
+    if (
       !form.fullName.trim() ||
-      !form.email.trim() ||
       !form.addressLine1.trim() ||
       !form.city.trim()
     ) {
@@ -755,7 +762,9 @@ export function AdminOrderEditor({
 
         setMessage(
           notified
-            ? "Order saved and status notification sent."
+            ? (updated.email?.trim()
+                ? "Order saved and status email submitted."
+                : "Order saved. Owner notified; customer email not provided.")
             : "Order saved, but the status notification email could not be confirmed.",
         );
       } else {
@@ -910,7 +919,7 @@ export function AdminOrderEditor({
               />
             </Field>
 
-            <Field label="Email">
+            <Field label="Email (Optional)">
               <input
                 type="email"
                 value={form.email}

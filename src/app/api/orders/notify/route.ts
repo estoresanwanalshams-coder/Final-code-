@@ -4,6 +4,7 @@ import { canSendEmail, getOwnerEmail, sendMail } from "@/lib/mailer";
 import type { CartItem } from "@/lib/cart";
 
 type OrderNotifyPayload = {
+  phone: string;
   orderNumber: string;
   email: string;
 };
@@ -33,9 +34,11 @@ export async function POST(request: Request) {
     const payload = (await request.json()) as OrderNotifyPayload;
 
     const orderNumber = payload.orderNumber?.trim();
-    const email = payload.email?.trim().toLowerCase();
+    const email = payload.email?.trim().toLowerCase() ?? "";
 
-    if (!orderNumber || !email) {
+    const phone = payload.phone?.trim() ?? "";
+
+    if (!orderNumber || !phone || !/^\d{7,15}$/.test(phone.replace(/\D/g, ""))) {
       return NextResponse.json(
         { error: "Missing order verification details." },
         { status: 400 },
@@ -73,7 +76,7 @@ export async function POST(request: Request) {
         ].join(","),
       )
       .eq("order_number", orderNumber)
-      .eq("email", email)
+      .eq("email", email).eq("phone", phone)
       .limit(1)
       .maybeSingle();
 
@@ -136,11 +139,17 @@ export async function POST(request: Request) {
       `HM Shop Online\n` +
       `hmshoponline.com`;
 
-    await sendMail({
-      to: order.email,
-      subject: customerSubject,
-      text: customerText,
-    });
+    if (order.email?.trim()) {
+      try {
+        await sendMail({
+          to: order.email,
+          subject: customerSubject,
+          text: customerText,
+        });
+      } catch (customerEmailError) {
+        console.error("Customer email notification failed:", customerEmailError);
+      }
+    }
 
     const owner = getOwnerEmail();
 

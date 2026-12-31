@@ -162,6 +162,8 @@ export function AdminCustomersPanel() {
             order.email,
           );
 
+        if (!email) return;
+
         const existing =
           map.get(email) ?? [];
 
